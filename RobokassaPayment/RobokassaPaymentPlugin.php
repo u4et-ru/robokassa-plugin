@@ -14,7 +14,7 @@ class RobokassaPaymentPlugin extends AbstractPaymentPlugin
     const NAME = 'RobokassaPaymentPlugin';
     const TITLE = 'RobokassaPayment';
     const DESCRIPTION = 'Возможность принимать безналичную оплату товаров и услуг';
-    const VERSION = '2.0.0';
+    const VERSION = '2.0.1';
 
     public function __construct(ContainerInterface $container)
     {
@@ -105,11 +105,11 @@ class RobokassaPaymentPlugin extends AbstractPaymentPlugin
 
     public function getRedirectURL(CatalogOrder $order): string
     {
-        $login = $this->parameter('RobokassaPlugin_login', '');
-        $password = $this->parameter('RobokassaPlugin_password_1', '');
+        $login = $this->parameter('RobokassaPaymentPlugin_login', '');
+        $password = $this->parameter('RobokassaPaymentPlugin_password_1', '');
 
         $receipt = [
-            'sno' => $this->parameter('RobokassaPlugin_sno', 'osn'),
+            'sno' => $this->parameter('RobokassaPaymentPlugin_sno', 'osn'),
             'items' => [],
         ];
 
@@ -120,7 +120,7 @@ class RobokassaPaymentPlugin extends AbstractPaymentPlugin
                     'quantity' => $product->totalCount(),
                     'cost' => $product->totalPrice(),
                     'sum' => $product->totalSum(),
-                    'tax' => $this->parameter('RobokassaPlugin_tax', 'none'),
+                    'tax' => $this->parameter('RobokassaPaymentPlugin_tax', 'none'),
                 ];
             }
         }
@@ -131,7 +131,7 @@ class RobokassaPaymentPlugin extends AbstractPaymentPlugin
                 'MerchantLogin=' . $login,
                 'OutSum=' . $order->totalSum(),
                 'InvoiceID=' . $order->serial,
-                'Description=' . $this->parameter('RobokassaPlugin_description', ''),
+                'Description=' . $this->parameter('RobokassaPaymentPlugin_description', ''),
                 'Receipt=' . $receipt,
                 'SignatureValue=' . md5(implode(':', [$login, $order->totalSum(), $order->serial, $receipt, $password])),
             ]);

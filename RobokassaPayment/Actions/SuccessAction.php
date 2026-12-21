@@ -15,7 +15,7 @@ class SuccessAction extends CatalogAction
             'SignatureValue' => null,
         ];
         $secure = [
-            'password' => $this->parameter('RobokassaPlugin_password_1', ''),
+            'password' => $this->parameter('RobokassaPaymentPlugin_password_1', ''),
         ];
         $data = array_merge($default, $this->request->getQueryParams(), $secure);
 
@@ -25,7 +25,8 @@ class SuccessAction extends CatalogAction
             if ($order) {
                 $check = strtoupper(md5(implode(':', [$data['OutSum'], $data['InvId'], $data['password']])));
 
-                if ($check === strtoupper($data['SignatureValue'])) {
+                // without a password anyone can compute the signature
+                if ($data['password'] !== '' && $check === strtoupper((string) $data['SignatureValue'])) {
                     $this->container->get(\App\Application\PubSub::class)->publish('plugin:order:payment', $order);
                 }
 
