@@ -9,33 +9,25 @@ class ResultAction extends CatalogAction
 {
     protected function action(): \Slim\Psr7\Response
     {
-        $default = [
-            'OutSum' => 0,
-            'InvId' => 0,
-            'SignatureValue' => null,
-        ];
-        $secure = [
-            'password' => $this->parameter('RobokassaPaymentPlugin_password_2', ''),
-        ];
-        $data = array_merge($default, $this->request->getQueryParams(), $secure);
+        $sum = (string) $this->getParam('OutSum', '');
+        $serial = (string) $this->getParam('InvId', '');
+        $signature = (string) $this->getParam('SignatureValue', '');
+        $password = $this->parameter('RobokassaPaymentPlugin_password_2', '');
 
-        try {
-            $order = $this->catalogOrderService->read(['serial' => $data['InvId']]);
-
-            if ($order) {
-                $check = strtoupper(md5(implode(':', [$data['OutSum'], $data['InvId'], $data['password']])));
-
-                // without a password anyone can compute the signature
-                if ($data['password'] !== '' && $check === strtoupper((string) $data['SignatureValue'])) {
-                    $this->container->get(\App\Application\PubSub::class)->publish('plugin:order:payment', $order);
-                }
-
-                return $this->respondWithRedirect('/cart/done/' . $order->uuid);
-            }
-        } catch (OrderNotFoundException $e) {
-            // nothing
+        // without a password anyone can compute the signature
+        if ($password === '' || !hash_equals(md5(implode(':', [$sum, $serial, $password])), strtolower($signature))) {
+            return $this->respondWithText('bad sign')->withStatus(400);
         }
 
-        return $this->respondWithRedirect('/');
+        try {
+            $order = $this->catalogOrderService->read(['serial' => $serial]);
+        } catch (OrderNotFoundException $e) {
+            return $this->respondWithText('order not found')->withStatus(404);
+        }
+
+        $this->container->get(\App\Application\PubSub::class)->publish('plugin:order:payment', $order);
+
+        // Robokassa takes the notification as delivered only by this answer
+        return $this->respondWithText('OK' . $serial);
     }
 }

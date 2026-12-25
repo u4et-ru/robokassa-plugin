@@ -14,7 +14,7 @@ class RobokassaPaymentPlugin extends AbstractPaymentPlugin
     const NAME = 'RobokassaPaymentPlugin';
     const TITLE = 'RobokassaPayment';
     const DESCRIPTION = 'Возможность принимать безналичную оплату товаров и услуг';
-    const VERSION = '2.0.1';
+    const VERSION = '2.0.2';
 
     public function __construct(ContainerInterface $container)
     {
@@ -60,11 +60,17 @@ class RobokassaPaymentPlugin extends AbstractPaymentPlugin
             'args' => [
                 'option' => [
                     'none' => 'Без НДС',
-                    'vat0' => 'НДС чека по ставке 10%',
-                    'vat10' => 'НДС чека по ставке 10%',
-                    'vat110' => 'НДС чека по расчетной ставке 20/120',
-                    'vat20' => 'НДС чека по расчетной ставке 20/120',
-                    'vat120' => 'НДС чека по расчетной ставке 20/120',
+                    'vat0' => 'НДС по ставке 0%',
+                    'vat5' => 'НДС по ставке 5%',
+                    'vat7' => 'НДС по ставке 7%',
+                    'vat10' => 'НДС по ставке 10%',
+                    'vat20' => 'НДС по ставке 20%',
+                    'vat22' => 'НДС по ставке 22%',
+                    'vat105' => 'НДС по расчетной ставке 5/105',
+                    'vat107' => 'НДС по расчетной ставке 7/107',
+                    'vat110' => 'НДС по расчетной ставке 10/110',
+                    'vat120' => 'НДС по расчетной ставке 20/120',
+                    'vat122' => 'НДС по расчетной ставке 22/122',
                 ],
             ],
         ]);
@@ -114,26 +120,29 @@ class RobokassaPaymentPlugin extends AbstractPaymentPlugin
         ];
 
         foreach ($order->products as $product) {
-            if ($product->price() > 0) {
+            if ($product->totalPrice() > 0) {
                 $receipt['items'][] = [
-                    'name' => $product->title,
+                    'name' => mb_substr($product->title, 0, 128),
                     'quantity' => $product->totalCount(),
-                    'cost' => $product->totalPrice(),
-                    'sum' => $product->totalSum(),
+                    'cost' => round($product->totalPrice(), 2),
+                    'sum' => round($product->totalSum(), 2),
                     'tax' => $this->parameter('RobokassaPaymentPlugin_tax', 'none'),
                 ];
             }
         }
 
-        $receipt = json_encode($receipt, JSON_UNESCAPED_UNICODE);
+        $sum = round($order->totalSum(), 2);
 
-        return 'https://auth.robokassa.ru/Merchant/Index.aspx?' . implode('&', [
-                'MerchantLogin=' . $login,
-                'OutSum=' . $order->totalSum(),
-                'InvoiceID=' . $order->serial,
-                'Description=' . $this->parameter('RobokassaPaymentPlugin_description', ''),
-                'Receipt=' . $receipt,
-                'SignatureValue=' . md5(implode(':', [$login, $order->totalSum(), $order->serial, $receipt, $password])),
-            ]);
+        // the signature takes the receipt url-encoded once, the query string encodes that value again
+        $receipt = rawurlencode(json_encode($receipt, JSON_UNESCAPED_UNICODE));
+
+        return 'https://auth.robokassa.ru/Merchant/Index.aspx?' . http_build_query([
+            'MerchantLogin' => $login,
+            'OutSum' => $sum,
+            'InvoiceID' => $order->serial,
+            'Description' => $this->parameter('RobokassaPaymentPlugin_description', ''),
+            'Receipt' => $receipt,
+            'SignatureValue' => md5(implode(':', [$login, $sum, $order->serial, $receipt, $password])),
+        ], '', '&', PHP_QUERY_RFC3986);
     }
 }

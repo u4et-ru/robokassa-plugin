@@ -12,7 +12,7 @@ class ErrorAction extends CatalogAction
         $default = [
             'InvId' => 0,
         ];
-        $data = array_merge($default, $this->request->getQueryParams());
+        $data = array_merge($default, $this->getParams());
 
         try {
             $order = $this->catalogOrderService->read(['serial' => $data['InvId']]);
