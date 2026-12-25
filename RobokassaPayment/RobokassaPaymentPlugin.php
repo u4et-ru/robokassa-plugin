@@ -14,7 +14,7 @@ class RobokassaPaymentPlugin extends AbstractPaymentPlugin
     const NAME = 'RobokassaPaymentPlugin';
     const TITLE = 'RobokassaPayment';
     const DESCRIPTION = 'Возможность принимать безналичную оплату товаров и услуг';
-    const VERSION = '2.0.2';
+    const VERSION = '2.0.3';
 
     public function __construct(ContainerInterface $container)
     {
